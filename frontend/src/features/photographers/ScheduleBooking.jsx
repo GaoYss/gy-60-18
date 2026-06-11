@@ -48,6 +48,10 @@ export function ScheduleBooking({ packages, photographers }) {
 
   function updateField(field, value) {
     setForm((current) => ({ ...current, [field]: value, ...(field === "date" ? { time: "" } : {}) }));
+    if (status) {
+      setStatus("");
+      setStatusType("");
+    }
   }
 
   async function handleSubmit(event) {

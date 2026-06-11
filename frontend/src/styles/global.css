@@ -370,6 +370,11 @@ textarea {
   margin-top: -6px;
 }
 
+.char-counter-warning {
+  color: #8a5a1b;
+  font-weight: 700;
+}
+
 .char-counter-error {
   color: #8a2d1b;
   font-weight: 800;
@@ -378,6 +383,12 @@ textarea {
 .textarea-error {
   border-color: #c4462c;
   box-shadow: 0 0 0 3px rgba(196, 70, 44, 0.12);
+}
+
+.button-primary:disabled {
+  background: #a8a29a;
+  cursor: not-allowed;
+  opacity: 0.7;
 }
 
 .lookup-form {
@@ -457,10 +468,18 @@ textarea {
 
 .notice {
   margin-top: 14px;
+  transition: all 0.2s ease;
+}
+
+.notice-success {
+  background: #e8f5e9;
+  border-left: 4px solid #2e7d32;
+  color: #1b5e20;
 }
 
 .notice-error {
   background: #ffe8e1;
+  border-left: 4px solid #c62828;
   color: #8a2d1b;
   margin: 18px 5vw 0;
 }

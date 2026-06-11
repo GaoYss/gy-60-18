@@ -5,6 +5,7 @@ import { createBooking, getAvailability } from "../../api/client";
 import { SectionHeader } from "../../components/SectionHeader";
 
 const NOTES_MAX_LENGTH = 200;
+const NOTES_WARNING_THRESHOLD = 10;
 
 const initialForm = {
   clientName: "",
@@ -20,12 +21,19 @@ export function ScheduleBooking({ packages, photographers }) {
   const [form, setForm] = useState(initialForm);
   const [slots, setSlots] = useState([]);
   const [status, setStatus] = useState("");
+  const [statusType, setStatusType] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const activePhotographer = useMemo(
     () => photographers.find((item) => item.id === form.photographerId),
     [form.photographerId, photographers],
   );
+
+  const notesLength = form.notes.length;
+  const notesRemaining = NOTES_MAX_LENGTH - notesLength;
+  const isNotesOverLimit = notesLength > NOTES_MAX_LENGTH;
+  const isNotesWarning = notesRemaining <= NOTES_WARNING_THRESHOLD && notesRemaining >= 0;
+  const isSubmitDisabled = submitting || isNotesOverLimit;
 
   useEffect(() => {
     if (!form.photographerId || !form.date) {
@@ -45,21 +53,19 @@ export function ScheduleBooking({ packages, photographers }) {
   async function handleSubmit(event) {
     event.preventDefault();
 
-    if (form.notes.length > NOTES_MAX_LENGTH) {
-      setStatus(`拍摄备注不能超过 ${NOTES_MAX_LENGTH} 字，当前已输入 ${form.notes.length} 字。`);
-      return;
-    }
-
     setSubmitting(true);
     setStatus("");
+    setStatusType("");
 
     try {
       const booking = await createBooking(form);
       setStatus(`预约已提交：${booking.date} ${booking.time}，状态为${booking.status}。`);
+      setStatusType("success");
       setForm(initialForm);
       setSlots([]);
     } catch (error) {
       setStatus(error.message);
+      setStatusType("error");
     } finally {
       setSubmitting(false);
     }
@@ -160,21 +166,32 @@ export function ScheduleBooking({ packages, photographers }) {
               value={form.notes}
               onChange={(event) => updateField("notes", event.target.value)}
               rows="3"
-              maxLength={NOTES_MAX_LENGTH * 2}
-              className={form.notes.length > NOTES_MAX_LENGTH ? "textarea-error" : ""}
+              maxLength={NOTES_MAX_LENGTH}
+              className={isNotesOverLimit ? "textarea-error" : ""}
+              placeholder={`请输入拍摄备注，最多 ${NOTES_MAX_LENGTH} 字`}
             />
-            <span className={`char-counter ${form.notes.length > NOTES_MAX_LENGTH ? "char-counter-error" : ""}`}>
-              {form.notes.length > NOTES_MAX_LENGTH
-                ? `已超出 ${form.notes.length - NOTES_MAX_LENGTH} 字`
-                : `剩余 ${NOTES_MAX_LENGTH - form.notes.length} 字`}
+            <span
+              className={`char-counter ${
+                isNotesOverLimit ? "char-counter-error" : isNotesWarning ? "char-counter-warning" : ""
+              }`}
+            >
+              {isNotesOverLimit
+                ? `已超出 ${notesLength - NOTES_MAX_LENGTH} 字`
+                : isNotesWarning
+                  ? `剩余 ${notesRemaining} 字，即将达到限制`
+                  : `剩余 ${notesRemaining} 字`}
             </span>
           </label>
 
-          <button className="button button-primary" disabled={submitting} type="submit">
+          <button className="button button-primary" disabled={isSubmitDisabled} type="submit">
             <Send size={18} />
-            {submitting ? "提交中" : "提交预约"}
+            {submitting ? "提交中" : isNotesOverLimit ? "备注字数超限" : "提交预约"}
           </button>
-          {status && <div className="notice">{status}</div>}
+          {status && (
+            <div className={`notice ${statusType === "error" ? "notice-error" : statusType === "success" ? "notice-success" : ""}`}>
+              {status}
+            </div>
+          )}
         </form>
       </div>
     </section>

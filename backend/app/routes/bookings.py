@@ -5,6 +5,7 @@ from ..data import BOOKINGS, PACKAGES, PHOTOGRAPHERS, create_booking
 bookings_bp = Blueprint("bookings", __name__)
 
 REQUIRED_FIELDS = ["clientName", "phone", "packageId", "photographerId", "date", "time"]
+NOTES_MAX_LENGTH = 200
 
 
 @bookings_bp.get("")
@@ -29,6 +30,10 @@ def submit_booking():
     available_slots = photographer["slots"].get(payload["date"], [])
     if payload["time"] not in available_slots:
         return jsonify({"message": "该时间不可预约，请重新选择档期"}), 409
+
+    notes = payload.get("notes", "")
+    if len(notes) > NOTES_MAX_LENGTH:
+        return jsonify({"message": f"拍摄备注不能超过 {NOTES_MAX_LENGTH} 字，当前已输入 {len(notes)} 字"}), 400
 
     booking = create_booking(payload)
     return jsonify(booking), 201

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { createBooking, getAvailability } from "../../api/client";
 import { SectionHeader } from "../../components/SectionHeader";
 
+const NOTES_MAX_LENGTH = 200;
+
 const initialForm = {
   clientName: "",
   phone: "",
@@ -42,6 +44,12 @@ export function ScheduleBooking({ packages, photographers }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+
+    if (form.notes.length > NOTES_MAX_LENGTH) {
+      setStatus(`拍摄备注不能超过 ${NOTES_MAX_LENGTH} 字，当前已输入 ${form.notes.length} 字。`);
+      return;
+    }
+
     setSubmitting(true);
     setStatus("");
 
@@ -148,7 +156,18 @@ export function ScheduleBooking({ packages, photographers }) {
 
           <label>
             拍摄备注
-            <textarea value={form.notes} onChange={(event) => updateField("notes", event.target.value)} rows="3" />
+            <textarea
+              value={form.notes}
+              onChange={(event) => updateField("notes", event.target.value)}
+              rows="3"
+              maxLength={NOTES_MAX_LENGTH * 2}
+              className={form.notes.length > NOTES_MAX_LENGTH ? "textarea-error" : ""}
+            />
+            <span className={`char-counter ${form.notes.length > NOTES_MAX_LENGTH ? "char-counter-error" : ""}`}>
+              {form.notes.length > NOTES_MAX_LENGTH
+                ? `已超出 ${form.notes.length - NOTES_MAX_LENGTH} 字`
+                : `剩余 ${NOTES_MAX_LENGTH - form.notes.length} 字`}
+            </span>
           </label>
 
           <button className="button button-primary" disabled={submitting} type="submit">
